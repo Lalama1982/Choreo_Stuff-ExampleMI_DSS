@@ -1,0 +1,109 @@
+<data name="DS_ExampleMI_DSS" transports="http https local">
+   <description>DS_ExampleMI_DSS</description>
+   <config id="hg">
+	    <property name="driverClassName">oracle.jdbc.driver.OracleDriver</property>
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="url" svns:secretAlias="sv_examplemidss_db_url" />
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="username" svns:secretAlias="sv_examplemidss_hg_user" />
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="password" svns:secretAlias="sv_examplemidss_hg_pwd" />
+  	</config>
+   <config id="hitReports">
+	    <property name="driverClassName">oracle.jdbc.driver.OracleDriver</property>
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="url" svns:secretAlias="sv_examplemidss_db_url" />
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="username" svns:secretAlias="sv_hitreports_hitReports_user" />
+	    <property xmlns:svns="http://org.wso2.securevault/configuration" name="password" svns:secretAlias="sv_hitreports_hitReports_pwd" />
+  	</config>
+
+   <!-- From Query -->
+   <query id="qGetSuiteInfo" useConfig="hitReports">
+      <sql>SELECT source, version, msg FROM TABLE(hg.pkg_wsf_mvs.func_test_message)</sql>
+      <result outputType="json">{"Holmesglen": {"info": [{"source": "$source", "version": "$version", "message": "$msg"}]}}</result>
+   </query>
+   <resource method="GET" path="getApiSuiteInfo">
+      <call-query href="qGetSuiteInfo"/>
+   </resource>   
+
+   <query id="qGetApiKey" useConfig="hitReports">
+      <sql>SELECT api_key FROM hg.apim_api_keys WHERE app_name = :app_name</sql>
+      <result outputType="json">{"records": {"record": [{"appName": "$app_name", "apikey": "$api_key"}]}}</result>
+      <param name="app_name" optional="false" sqlType="STRING"/>
+   </query>   
+   <resource method="GET" path="getApiKey">
+      <call-query href="qGetApiKey">
+         <with-param name="app_name" query-param="appName"/>
+      </call-query>
+   </resource>
+
+   <query id="qGetBankDetails" useConfig="hg">
+      <sql>SELECT stud_id, stud_name, addr_1, addr_2, addr_3, city, state, post_code FROM TABLE(hg.pkg_bank_dtls_data.func_gxrdird_bank_dtls(p_earliest_modified_date =&gt; ?)) hh</sql>
+      <result outputType="json">{ "bank_details": { "rows": [ { "stud_id": "$stud_id", "stud_name": "$stud_name", "addr_1": "$addr_1", "addr_2": "$addr_2", "addr_3": "$addr_3", "city": "$city", "state": "$state", "post_code": "$post_code" } ] } }</result>
+      <param name="iModifiedDate" optional="true" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="getBankDetails">
+      <call-query href="qGetBankDetails">
+         <with-param name="iModifiedDate" query-param="iModifiedDate"/>
+      </call-query>
+   </resource>
+   <!-- From Query -->
+
+   <!-- Using Procedure -->
+   <query id="qInsertHdr" useConfig="hitReports">
+      <sql>call pkg_epsilon_processing.proc_insert_hdr(:io_seq, :io_rec_sts, :i_from_date_au, :i_to_date_au, :i_from_date_utc, :i_to_date_utc, :io_rec_msg)</sql>
+      <result outputType="json">{"response" : {"io_seq": "$io_seq","io_rec_sts": "$io_rec_sts","io_rec_msg": "$io_rec_msg"}}</result>
+      <param defaultValue="0" name="io_seq" optional="false" sqlType="INTEGER" type="INOUT"/>
+      <param defaultValue="1" name="io_rec_sts" optional="false" sqlType="INTEGER" type="INOUT"/>
+      <param defaultValue="-" name="i_from_date_au" optional="false" sqlType="STRING"/>
+      <param defaultValue="-" name="i_to_date_au" optional="false" sqlType="STRING"/>
+      <param defaultValue="-" name="i_from_date_utc" optional="false" sqlType="STRING"/>
+      <param defaultValue="-" name="i_to_date_utc" optional="false" sqlType="STRING"/>
+      <param defaultValue="-" name="io_rec_msg" optional="false" sqlType="CLOB" type="INOUT"/>
+   </query>
+   <resource method="POST" path="postInsertHdr">
+      <call-query href="qInsertHdr">
+         <with-param name="io_seq" query-param="hdrSeq"/>
+         <with-param name="io_rec_sts" query-param="recSts"/>
+         <with-param name="i_from_date_au" query-param="fromDateAU"/>
+         <with-param name="i_to_date_au" query-param="toDateAU"/>
+         <with-param name="i_from_date_utc" query-param="fromDateUTC"/>
+         <with-param name="i_to_date_utc" query-param="toDateUTC"/>
+         <with-param name="io_rec_msg" query-param="recMsg"/>
+      </call-query>
+   </resource>     
+
+   <query id="qInsertHdr" useConfig="hitReports">
+      <sql>call pkg_rcbnadm_recruit.proc_hdr(?,?,?,?,?)</sql>
+      <result outputType="json">{"response" : {"r_run_seq": "$r_run_seq","pr_rec_sts": "$pr_rec_sts","r_error": "$r_error"}}</result>
+      <param name="p_run_seq" optional="false" sqlType="INTEGER"/>
+      <param name="pr_rec_sts" optional="true" sqlType="INTEGER" type="INOUT"/>
+      <param name="p_rec_remarks" optional="false" sqlType="STRING"/>
+      <param name="r_run_seq" optional="true" sqlType="INTEGER" type="OUT"/>
+      <param name="r_error" optional="true" sqlType="STRING" type="OUT"/>
+   </query>    
+   <resource method="GET" path="getInsertHdrResponse">
+      <call-query href="qInsertHdr">
+         <with-param name="p_run_seq" query-param="runSeq"/>
+         <with-param name="pr_rec_sts" query-param="recSts"/>
+         <with-param name="p_rec_remarks" query-param="recRemarks"/>
+      </call-query>
+   </resource>
+   <!-- Using Procedure -->
+
+   <!-- Using Function -->
+   <query id="qUpdStgLog" useConfig="hitReports">
+      <sql>{? = call hg.pkg_rcbnadm_banner.func_upd_stg_log(?,?,?,?)}</sql>
+      <result outputType="json">{"response" : {"updFlag": "$updFlag"}}</result>
+      <param defaultValue="0" name="updFlag" optional="true" sqlType="INTEGER" type="OUT"/>
+      <param name="i_run_seq" optional="false" sqlType="INTEGER"/>
+      <param name="i_rec_no" optional="false" sqlType="INTEGER"/>
+      <param name="i_ref_no" optional="false" sqlType="STRING"/>
+      <param name="i_is_reg" optional="false" sqlType="INTEGER"/>
+   </query>
+   <resource method="POST" path="updStgLog">
+      <call-query href="qUpdStgLog">
+         <with-param name="i_run_seq" query-param="i_run_seq"/>
+         <with-param name="i_rec_no" query-param="i_rec_no"/>
+         <with-param name="i_ref_no" query-param="i_ref_no"/>
+         <with-param name="i_is_reg" query-param="i_is_reg"/>
+      </call-query>
+   </resource>
+   <!-- Using Function -->
+</data>
